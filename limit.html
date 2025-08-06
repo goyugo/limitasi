@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dasbor Interaktif: 100 Potensi Limitasi Software Akuntansi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony -->
+    <!-- Application Structure Plan: The application is designed as an interactive dashboard. It features a main navigation system using filter buttons for each category, allowing users to dynamically explore the content. A prominent donut chart provides a high-level visual summary of how the 100 potential limitations are distributed across categories. The main content area displays the limitations as a responsive grid of cards. This structure was chosen to transform a long, static list into an engaging, user-driven exploratory tool, making it easy to digest and compare information based on relevance without overwhelming the user. -->
+    <!-- Visualization & Content Choices: Report Info: 100 limitation points across 11 categories. Goal: Organize & Compare. Viz/Presentation Method: A donut chart (Chart.js/Canvas) visualizes the distribution of limitations, while a responsive grid of cards (HTML/Tailwind) displays the details. Interaction: Clicking a category button or a chart slice filters the grid of cards and updates a summary counter. Justification: This dual approach of a visual overview combined with filterable details allows users to quickly grasp the big picture and then drill down into specific areas of interest, enhancing usability and comprehension. Library/Method: Chart.js, Vanilla JS, Tailwind CSS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 400px;
+            margin: auto;
+        }
+        .filter-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .filter-btn.active {
+            background-color: #0d9488; /* teal-600 */
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900">Dasbor Potensi Limitasi Software Akuntansi</h1>
+            <p class="mt-2 text-lg text-slate-600 max-w-3xl mx-auto">
+                Aplikasi ini menyajikan 100 potensi limitasi yang umum ditemukan pada software akuntansi berbasis cloud. Gunakan filter kategori atau klik pada bagan untuk menjelajahi area yang paling relevan bagi Anda.
+            </p>
+        </header>
+
+        <section class="mb-10 p-6 bg-white rounded-2xl shadow-sm">
+             <h2 class="text-2xl font-bold text-center text-slate-800 mb-4">Distribusi Limitasi per Kategori</h2>
+            <div class="chart-container">
+                <canvas id="limitationsChart"></canvas>
+            </div>
+        </section>
+
+        <section>
+            <div id="filter-container" class="flex flex-wrap justify-center gap-2 mb-6">
+            </div>
+
+            <div class="text-center mb-6">
+                <p id="summary-text" class="text-slate-600"></p>
+            </div>
+
+            <main id="limitations-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+            </main>
+        </section>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const limitations = [
+                { id: 1, category: 'Fungsionalitas & Transaksi Umum', text: 'Batas Jumlah Pengguna (User): Batasan jumlah pengguna yang dapat mengakses dalam satu paket langganan.' },
+                { id: 2, category: 'Fungsionalitas & Transaksi Umum', text: 'Batas Transaksi: Beberapa paket mungkin membatasi jumlah faktur atau entri jurnal per bulan/tahun.' },
+                { id: 3, category: 'Fungsionalitas & Transaksi Umum', text: 'Kompleksitas Chart of Accounts (COA): Batasan pada jumlah level atau kedalaman struktur akun.' },
+                { id: 4, category: 'Fungsionalitas & Transaksi Umum', text: 'Multi-Mata Uang: Fungsionalitas terbatas pada paket tertentu atau tidak ada update kurs otomatis.' },
+                { id: 5, category: 'Fungsionalitas & Transaksi Umum', text: 'Multi-Cabang: Pengelolaan lebih dari satu cabang atau entitas legal seringkali memerlukan add-on.' },
+                { id: 6, category: 'Fungsionalitas & Transaksi Umum', text: 'Persetujuan Transaksi (Approval Workflow): Alur persetujuan tidak cukup fleksibel untuk skema yang sangat kompleks.' },
+                { id: 7, category: 'Fungsionalitas & Transaksi Umum', text: 'Transaksi Berulang (Recurring): Kustomisasi jadwal atau nominal untuk transaksi berulang mungkin terbatas.' },
+                { id: 8, category: 'Fungsionalitas & Transaksi Umum', text: 'Manajemen Anggaran (Budgeting): Fitur budgeting mungkin dasar dan tidak mendukung skenario `what-if`.' },
+                { id: 9, category: 'Fungsionalitas & Transaksi Umum', text: 'Transaksi Antar Perusahaan (Inter-company): Proses pencatatan transaksi antar perusahaan mungkin rumit.' },
+                { id: 10, category: 'Fungsionalitas & Transaksi Umum', text: 'Dimensi Analitik/Tagging: Kemampuan menandai transaksi dengan dimensi (proyek, area) mungkin terbatas jumlahnya.' },
+                { id: 11, category: 'Fungsionalitas & Transaksi Umum', text: 'Jurnal Penyesuaian Otomatis: Otomatisasi untuk jurnal akrual, amortisasi, atau deferal mungkin terbatas.' },
+                { id: 12, category: 'Fungsionalitas & Transaksi Umum', text: 'Proses Tutup Buku: Proses penutupan periode mungkin tidak memiliki checklist atau fitur penguncian yang kuat.' },
+                { id: 13, category: 'Fungsionalitas & Transaksi Umum', text: 'Rekonsiliasi Bank: Aturan pencocokan otomatis untuk rekonsiliasi bank mungkin tidak cukup cerdas.' },
+                { id: 14, category: 'Fungsionalitas & Transaksi Umum', text: 'Manajemen Kas Kecil (Petty Cash): Tidak ada modul khusus untuk pengelolaan kas kecil dan proses reimbursement.' },
+                { id: 15, category: 'Manajemen Inventaris & Stok', text: 'Batas Jumlah SKU: Batasan jumlah item barang (SKU) yang bisa didaftarkan.' },
+                { id: 16, category: 'Manajemen Inventaris & Stok', text: 'Metode Perhitungan Biaya: Umumnya menyediakan FIFO/Rata-rata, tidak mendukung LIFO atau metode spesifik.' },
+                { id: 17, category: 'Manajemen Inventaris & Stok', text: 'Nomor Seri & Batch: Pelacakan per nomor seri/batch bisa jadi add-on dan kurang detail untuk industri tertentu.' },
+                { id: 18, category: 'Manajemen Inventaris & Stok', text: 'Multi-Gudang: Jumlah gudang yang bisa dikelola mungkin dibatasi per paket.' },
+                { id: 19, category: 'Manajemen Inventaris & Stok', text: 'Manajemen Lokasi Rak (Bin Location): Fitur untuk mengelola lokasi spesifik barang di dalam gudang mungkin tidak ada.' },
+                { id: 20, category: 'Manajemen Inventaris & Stok', text: 'Penyesuaian Stok (Stock Opname): Proses stock opname tidak mendukung penggunaan scanner barcode secara native.' },
+                { id: 21, category: 'Manajemen Inventaris & Stok', text: 'Satuan Unit (Unit of Measurement): Konversi antar satuan (misal: dari dus ke pcs) mungkin memiliki keterbatasan.' },
+                { id: 22, category: 'Manajemen Inventaris & Stok', text: 'Barang Konsinyasi: Modul untuk mengelola barang konsinyasi (masuk/keluar) bisa jadi terbatas.' },
+                { id: 23, category: 'Manajemen Inventaris & Stok', text: 'Stok dalam Perjalanan (In-Transit): Pelacakan stok yang sedang dalam pengiriman antar gudang mungkin tidak terperinci.' },
+                { id: 24, category: 'Manajemen Inventaris & Stok', text: 'Manajemen Kadaluwarsa: Pelacakan tanggal kadaluwarsa tidak memiliki sistem notifikasi yang proaktif.' },
+                { id: 25, category: 'Manajemen Inventaris & Stok', text: 'Assembly/Kitting: Kemampuan menggabungkan beberapa SKU menjadi satu produk baru mungkin terbatas.' },
+                { id: 26, category: 'Manajemen Inventaris & Stok', text: 'Manajemen Pemasok: Tidak ada fitur untuk menilai kinerja pemasok (waktu pengiriman, kualitas).' },
+                { id: 27, category: 'Manajemen Inventaris & Stok', text: 'Dropshipping: Dukungan untuk alur kerja dropshipping mungkin tidak tersedia secara native.' },
+                { id: 28, category: 'Manajemen Inventaris & Stok', text: 'Manajemen Retur (RMA): Proses Return Merchandise Authorization untuk retur dari pelanggan mungkin tidak sistematis.' },
+                { id: 29, category: 'Manajemen Inventaris & Stok', text: 'Pembuatan Barcode: Kemampuan untuk membuat dan mencetak label barcode dari dalam sistem mungkin tidak ada.' },
+                { id: 30, category: 'Manajemen Inventaris & Stok', text: 'Landed Cost: Perhitungan biaya tambahan (ongkir, asuransi, pajak impor) ke dalam HPP barang mungkin harus manual.' },
+                { id: 31, category: 'Manufaktur', text: 'Bill of Materials (BOM): Terbatas pada BOM level tunggal, tidak mendukung multi-level BOM yang kompleks.' },
+                { id: 32, category: 'Manufaktur', text: 'Work in Progress (WIP) Tracking: Pelacakan biaya dan status barang setengah jadi mungkin tidak real-time.' },
+                { id: 33, category: 'Manufaktur', text: 'Perencanaan Produksi (MRP): Mungkin tidak memiliki modul Material Requirements Planning (MRP) yang canggih.' },
+                { id: 34, category: 'Manufaktur', text: 'Job Costing: Perhitungan biaya per pesanan tidak cukup fleksibel untuk proyek jangka panjang.' },
+                { id: 35, category: 'Manufaktur', text: 'Kapasitas Produksi: Tidak ada fitur untuk mengelola dan merencanakan kapasitas mesin atau tenaga kerja.' },
+                { id: 36, category: 'Manufaktur', text: 'Routing Produksi: Kemampuan mendefinisikan urutan langkah-langkah produksi mungkin tidak ada.' },
+                { id: 37, category: 'Manufaktur', text: 'Kontrol Kualitas (QC): Tidak ada modul untuk mencatat hasil inspeksi kualitas di berbagai tahap produksi.' },
+                { id: 38, category: 'Manufaktur', text: 'Produk Sampingan & Sisa (By-product & Scrap): Pencatatan produk sampingan atau sisa produksi mungkin tidak terkelola.' },
+                { id: 39, category: 'Manufaktur', text: 'Subkontrak (Subcontracting): Pengelolaan proses produksi yang diserahkan ke pihak ketiga mungkin tidak didukung.' },
+                { id: 40, category: 'Manufaktur', text: 'Peramalan Permintaan (Demand Forecasting): Tidak ada alat untuk meramalkan kebutuhan produksi berdasarkan data historis.' },
+                { id: 41, category: 'Penjualan & Pembelian', text: 'Kustomisasi Template: Desain faktur, penawaran, atau PO terbatas pada template yang ada.' },
+                { id: 42, category: 'Penjualan & Pembelian', text: 'Skema Komisi Sales: Perhitungan komisi penjualan yang rumit tidak dapat diotomatisasi.' },
+                { id: 43, category: 'Penjualan & Pembelian', text: 'Manajemen Harga: Tidak mendukung skema harga kompleks (harga berjenjang, diskon volume, harga per pelanggan).' },
+                { id: 44, category: 'Penjualan & Pembelian', text: 'Point of Sales (POS): Modul POS memiliki fungsionalitas dasar dan tidak cocok untuk ritel dengan kebutuhan promosi kompleks.' },
+                { id: 45, category: 'Penjualan & Pembelian', text: 'Manajemen Piutang: Notifikasi jatuh tempo piutang tidak dapat dikustomisasi secara penuh.' },
+                { id: 46, category: 'Penjualan & Pembelian', text: 'Batas Kredit Pelanggan: Proses penguncian transaksi jika melebihi batas kredit mungkin tidak sepenuhnya otomatis.' },
+                { id: 47, category: 'Penjualan & Pembelian', text: 'Manajemen Prospek (CRM): Fitur CRM dasar untuk melacak prospek (lead) mungkin tidak ada.' },
+                { id: 48, category: 'Penjualan & Pembelian', text: 'Versi Penawaran: Fungsionalitas untuk melacak versi penawaran penjualan (quotation) mungkin terbatas.' },
+                { id: 49, category: 'Penjualan & Pembelian', text: 'Pesanan Blanket (Blanket Order): Kemampuan membuat satu PO/SO untuk pengiriman berulang mungkin tidak ada.' },
+                { id: 50, category: 'Penjualan & Pembelian', text: 'Integrasi Ekspedisi: Tidak ada integrasi langsung dengan jasa kurir untuk cek ongkir atau pelacakan otomatis.' },
+                { id: 51, category: 'Penjualan & Pembelian', text: 'Program Loyalitas: Tidak ada modul untuk mengelola poin atau reward untuk pelanggan setia.' },
+                { id: 52, category: 'Penjualan & Pembelian', text: 'Permintaan Pembelian (Purchase Requisition): Alur dari permintaan pembelian oleh user hingga menjadi PO mungkin tidak terintegrasi.' },
+                { id: 53, category: 'Pelaporan & Analisis', text: 'Kustomisasi Laporan: Kemampuan membuat laporan dari nol (custom report builder) sangat terbatas.' },
+                { id: 54, category: 'Pelaporan & Analisis', text: 'Laporan Konsolidasi: Membuat laporan konsolidasi untuk beberapa perusahaan mungkin memerlukan proses manual.' },
+                { id: 55, category: 'Pelaporan & Analisis', text: 'Kustomisasi Dashboard: Kustomisasi widget atau tampilan data di dashboard utama mungkin terbatas.' },
+                { id: 56, category: 'Pelaporan & Analisis', text: 'Format Ekspor Data: Format ekspor terbatas (misal: hanya Excel/PDF) dan tidak mendukung format lain.' },
+                { id: 57, category: 'Pelaporan & Analisis', text: 'Fitur Drill-Down: Kemampuan menelusuri data dari ringkasan ke transaksi detail tidak tersedia di semua laporan.' },
+                { id: 58, category: 'Pelaporan & Analisis', text: 'Laporan Perbandingan: Kemampuan membandingkan data antar periode (MoM, YoY) mungkin kaku.' },
+                { id: 59, category: 'Pelaporan & Analisis', text: 'Laporan per Segmen: Membuat laporan laba rugi per departemen atau proyek mungkin sulit.' },
+                { id: 60, category: 'Pelaporan & Analisis', text: 'Notifikasi Cerdas (Smart Alert): Tidak ada notifikasi otomatis untuk metrik kunci yang di luar ambang batas.' },
+                { id: 61, category: 'Pelaporan & Analisis', text: 'Visualisasi Data: Opsi grafik atau bagan untuk visualisasi data sangat terbatas dan tidak interaktif.' },
+                { id: 62, category: 'Pelaporan & Analisis', text: 'Penjadwalan Laporan: Kemampuan mengirim laporan tertentu secara otomatis via email mungkin tidak ada.' },
+                { id: 63, category: 'Pelaporan & Analisis', text: 'Jejak Audit (Audit Trail): Laporan jejak audit mungkin tidak cukup detail atau sulit difilter.' },
+                { id: 64, category: 'Pelaporan & Analisis', text: 'Integrasi BI Tools: Tidak ada konektor langsung untuk mengekspor data ke alat Business Intelligence.' },
+                { id: 65, category: 'Pelaporan & Analisis', text: 'Laporan Proyeksi Arus Kas: Tidak ada fitur untuk memproyeksikan arus kas masa depan secara otomatis.' },
+                { id: 66, category: 'Aset Tetap', text: 'Metode Penyusutan: Mungkin hanya mendukung metode garis lurus/saldo menurun.' },
+                { id: 67, category: 'Aset Tetap', text: 'Revaluasi Aset: Proses untuk mencatat penilaian kembali aset mungkin tidak ada.' },
+                { id: 68, category: 'Aset Tetap', text: 'Pelepasan Aset (Asset Disposal): Perhitungan laba/rugi dari penjualan atau penghapusan aset mungkin harus dihitung manual.' },
+                { id: 69, category: 'Aset Tetap', text: 'Pelacakan Fisik Aset: Tidak ada fitur untuk melacak lokasi fisik atau penanggung jawab aset.' },
+                { id: 70, category: 'Aset Tetap', text: 'Kapitalisasi Biaya: Proses untuk mengkapitalisasi biaya perbaikan besar ke dalam nilai aset mungkin tidak otomatis.' },
+                { id: 71, category: 'HR & Penggajian (Payroll)', text: 'Perhitungan Gaji Kompleks: Tidak dapat menangani skema gaji rumit (tunjangan variabel, bonus, insentif).' },
+                { id: 72, category: 'HR & Penggajian (Payroll)', text: 'Manajemen Absensi: Integrasi dengan mesin absensi atau pengelolaan data absensi mungkin tidak ada.' },
+                { id: 73, category: 'HR & Penggajian (Payroll)', text: 'Perhitungan PPh 21: Tidak mendukung semua skenario PPh 21 (ekspatriat, bonus, metode gross-up).' },
+                { id: 74, category: 'HR & Penggajian (Payroll)', text: 'Portal Karyawan (ESS): Tidak ada Employee Self-Service untuk karyawan melihat slip gaji atau mengajukan cuti.' },
+                { id: 75, category: 'HR & Penggajian (Payroll)', text: 'Manajemen Pinjaman Karyawan: Modul untuk melacak dan memotong pinjaman karyawan mungkin tidak ada.' },
+                { id: 76, category: 'Perpajakan & Kepatuhan', text: 'Jenis Pajak: Tidak mendukung semua jenis pajak daerah atau pajak spesifik industri.' },
+                { id: 77, category: 'Perpajakan & Kepatuhan', text: 'Perubahan Regulasi: Kecepatan adaptasi software terhadap perubahan regulasi pajak baru bisa bervariasi.' },
+                { id: 78, category: 'Perpajakan & Kepatuhan', text: 'e-Faktur & e-SPT: Mungkin ada batasan dalam proses rekonsiliasi atau pembetulan SPT massal.' },
+                { id: 79, category: 'Perpajakan & Kepatuhan', text: 'Pajak Internasional: Tidak mendukung perhitungan PPN atau sales tax untuk transaksi lintas negara.' },
+                { id: 80, category: 'Perpajakan & Kepatuhan', text: 'PPh Potong/Pungut: Pengelolaan berbagai jenis PPh Pot/Put (selain PPh 21/23) mungkin memerlukan penyesuaian manual.' },
+                { id: 81, category: 'Perpajakan & Kepatuhan', text: 'Aset/Liabilitas Pajak Tangguhan: Perhitungannya tidak diotomatisasi.' },
+                { id: 82, category: 'Integrasi & API', text: 'Ketersediaan API: Akses ke API untuk integrasi mungkin terbatas pada paket termahal.' },
+                { id: 83, category: 'Integrasi & API', text: 'Batas Panggilan API: Batasan harian/bulanan untuk jumlah data yang bisa disinkronkan melalui API.' },
+                { id: 84, category: 'Integrasi & API', text: 'Kedalaman Integrasi: Integrasi dengan marketplace mungkin hanya di permukaan (hanya sinkronisasi penjualan).' },
+                { id: 85, category: 'Integrasi & API', text: 'Dokumentasi API: Dokumentasi API mungkin tidak lengkap atau sulit dipahami.' },
+                { id: 86, category: 'Integrasi & API', text: 'Webhooks: Ketersediaan webhooks untuk notifikasi real-time ke sistem lain mungkin terbatas.' },
+                { id: 87, category: 'Integrasi & API', text: 'Lingkungan Sandbox: Tidak menyediakan lingkungan pengujian (sandbox) untuk developer.' },
+                { id: 88, category: 'Integrasi & API', text: 'Pilihan Integrasi: Jumlah aplikasi pihak ketiga yang bisa terintegrasi secara langsung mungkin sedikit.' },
+                { id: 89, category: 'Teknis & Infrastruktur', text: 'Penyimpanan Data: Batasan ukuran penyimpanan untuk lampiran atau dokumen.' },
+                { id: 90, category: 'Teknis & Infrastruktur', text: 'Akses Offline: Fungsionalitas sangat terbatas atau tidak ada sama sekali saat tidak ada koneksi internet.' },
+                { id: 91, category: 'Teknis & Infrastruktur', text: 'Kinerja: Kinerja bisa menurun jika volume data (transaksi, item, pelanggan) sudah sangat besar.' },
+                { id: 92, category: 'Teknis & Infrastruktur', text: 'Jaminan Uptime (SLA): Perlu memeriksa Service Level Agreement terkait jaminan ketersediaan server.' },
+                { id: 93, category: 'Teknis & Infrastruktur', text: 'Kustomisasi Peran & Hak Akses: Tingkat detail dalam mengatur hak akses pengguna mungkin terbatas.' },
+                { id: 94, category: 'Teknis & Infrastruktur', text: 'Kebijakan Pencadangan (Backup): Pengguna tidak memiliki kontrol atas frekuensi atau lokasi pencadangan data.' },
+                { id: 95, category: 'Teknis & Infrastruktur', text: 'Opsi Pemulihan Data (Recovery): Proses pemulihan data dari backup mungkin rumit dan memerlukan bantuan support.' },
+                { id: 96, category: 'Teknis & Infrastruktur', text: 'Two-Factor Authentication (2FA): Penerapan 2FA mungkin tidak bisa diwajibkan untuk semua pengguna.' },
+                { id: 97, category: 'Teknis & Infrastruktur', text: 'Kustomisasi Tampilan (UI): Tidak ada kemampuan untuk mengubah tata letak atau menyembunyikan field pada formulir.' },
+                { id: 98, category: 'Teknis & Infrastruktur', text: 'Batas Ukuran File Lampiran: Batasan ukuran per file yang bisa diunggah sebagai lampiran.' },
+                { id: 99, category: 'Dukungan Pelanggan', text: 'Jam Layanan: Dukungan pelanggan mungkin tidak tersedia 24/7, terutama pada hari libur.' },
+                { id: 100, category: 'Dukungan Pelanggan', text: 'Kanal Dukungan: Dukungan prioritas (telepon, remote access) mungkin hanya untuk pelanggan paket premium.' }
+            ];
+
+            const grid = document.getElementById('limitations-grid');
+            const filterContainer = document.getElementById('filter-container');
+            const summaryText = document.getElementById('summary-text');
+            const ctx = document.getElementById('limitationsChart').getContext('2d');
+            let limitationsChart;
+            let currentFilter = 'all';
+
+            const categories = ['all', ...new Set(limitations.map(item => item.category))];
+            
+            const categoryColors = {
+                'Fungsionalitas & Transaksi Umum': '#14b8a6', // teal-500
+                'Manajemen Inventaris & Stok': '#06b6d4', // cyan-500
+                'Manufaktur': '#3b82f6', // blue-500
+                'Penjualan & Pembelian': '#6366f1', // indigo-500
+                'Pelaporan & Analisis': '#8b5cf6', // violet-500
+                'Aset Tetap': '#a855f7', // purple-500
+                'HR & Penggajian (Payroll)': '#d946ef', // fuchsia-500
+                'Perpajakan & Kepatuhan': '#ec4899', // pink-500
+                'Integrasi & API': '#ef4444', // red-500
+                'Teknis & Infrastruktur': '#f97316', // orange-500
+                'Dukungan Pelanggan': '#f59e0b', // amber-500
+            };
+
+            function renderLimitations(filteredList) {
+                grid.innerHTML = '';
+                if (filteredList.length === 0) {
+                    grid.innerHTML = `<p class="text-slate-500 col-span-full text-center">Tidak ada data untuk kategori ini.</p>`;
+                } else {
+                    filteredList.forEach(item => {
+                        const card = document.createElement('div');
+                        card.className = 'bg-white p-4 rounded-lg shadow-sm border border-slate-200';
+                        card.innerHTML = `
+                            <div class="flex items-start space-x-3">
+                                <span class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-slate-100 text-slate-600 font-bold rounded-full">${item.id}</span>
+                                <div>
+                                    <h3 class="font-semibold text-slate-800">${item.text.split(':')[0]}</h3>
+                                    <p class="text-slate-600 text-sm mt-1">${item.text.split(':').slice(1).join(':').trim()}</p>
+                                    <p class="text-xs mt-2 font-medium" style="color: ${categoryColors[item.category] || '#64748b'}">${item.category}</p>
+                                </div>
+                            </div>
+                        `;
+                        grid.appendChild(card);
+                    });
+                }
+                summaryText.textContent = `Menampilkan ${filteredList.length} dari ${limitations.length} potensi limitasi.`;
+            }
+
+            function setupFilters() {
+                categories.forEach(category => {
+                    const button = document.createElement('button');
+                    button.textContent = category === 'all' ? 'Tampilkan Semua' : category;
+                    button.dataset.category = category;
+                    button.className = 'filter-btn text-sm font-medium py-2 px-4 rounded-full bg-white shadow-sm border border-slate-200 text-slate-700 hover:bg-slate-100';
+                    if (category === 'all') {
+                        button.classList.add('active');
+                    }
+                    filterContainer.appendChild(button);
+                });
+
+                filterContainer.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'BUTTON') {
+                        currentFilter = e.target.dataset.category;
+                        updateActiveButton();
+                        filterAndRender();
+                    }
+                });
+            }
+            
+            function updateActiveButton() {
+                 filterContainer.querySelectorAll('.filter-btn').forEach(btn => {
+                    if (btn.dataset.category === currentFilter) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+            }
+
+            function filterAndRender() {
+                const filtered = currentFilter === 'all' ? limitations : limitations.filter(item => item.category === currentFilter);
+                renderLimitations(filtered);
+            }
+
+            function setupChart() {
+                const categoryCounts = limitations.reduce((acc, item) => {
+                    acc[item.category] = (acc[item.category] || 0) + 1;
+                    return acc;
+                }, {});
+
+                const chartData = {
+                    labels: Object.keys(categoryCounts),
+                    datasets: [{
+                        label: 'Jumlah Limitasi',
+                        data: Object.values(categoryCounts),
+                        backgroundColor: Object.keys(categoryCounts).map(cat => categoryColors[cat] || '#64748b'),
+                        borderColor: '#f8fafc',
+                        borderWidth: 4,
+                        hoverOffset: 8
+                    }]
+                };
+
+                limitationsChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: chartData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '60%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    boxWidth: 12,
+                                    font: {
+                                        size: 12
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed !== null) {
+                                            label += context.parsed;
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        },
+                        onClick: (event, elements) => {
+                            if (elements.length > 0) {
+                                const chartElement = elements[0];
+                                const label = limitationsChart.data.labels[chartElement.index];
+                                currentFilter = label;
+                                updateActiveButton();
+                                filterAndRender();
+                            }
+                        }
+                    }
+                });
+            }
+
+            setupFilters();
+            setupChart();
+            filterAndRender();
+        });
+    </script>
+</body>
+</html>
